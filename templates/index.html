@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Тихо — бронирование кабинок</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <script defer src="/static/app.js"></script>
+  </head>
+  <body>
+    <!-- Векторные значки встроены в страницу, внешние шрифты и CDN не требуются. -->
+    <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="calendar" viewBox="0 0 24 24">
+        <rect x="3" y="5" width="18" height="16" rx="3" />
+        <path d="M7 3v4m10-4v4M3 10h18m-13 5h1m3 0h1m3 0h1" />
+      </symbol>
+      <symbol id="next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></symbol>
+      <symbol id="clock" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </symbol>
+      <symbol id="bookmark" viewBox="0 0 24 24">
+        <path d="M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-5-7 5z" />
+      </symbol>
+      <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+      <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" /></symbol>
+    </svg>
+    <header>
+      <div class="wrap top">
+        <a class="brand" href="/" aria-label="Тихо, главная"
+          ><span class="logo"><i></i><i></i><i></i><i></i><i></i></span>Тихо</a
+        >
+        <nav><a href="#schedule">Расписание</a><a href="#mine">Мои брони</a></nav>
+        <label class="profile"
+          ><b id="avatar"></b><span id="username">Профиль</span
+          ><svg class="down"><use href="#next" /></svg>
+          <select id="user" aria-label="Демо-пользователь"></select>
+        </label>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="heading" id="schedule">
+        <h1>Бронирование кабинок</h1>
+        <div class="dateTools">
+          <button id="weekBack" aria-label="Предыдущие семь дней">
+            <svg class="back"><use href="#next" /></svg>
+          </button>
+          <label class="picker"
+            ><svg><use href="#calendar" /></svg><span id="month">Дата</span>
+            <input type="date" id="date" aria-label="Выбрать дату" max="9999-12-31" />
+          </label>
+          <button id="weekNext" aria-label="Следующие семь дней">
+            <svg><use href="#next" /></svg>
+          </button>
+        </div>
+      </div>
+      <div id="days" aria-label="Даты"></div>
+      <div id="error" role="alert" hidden><span></span><button id="reload">Обновить</button></div>
+      <section class="panel" aria-label="Расписание кабинок">
+        <div class="bar">
+          <div class="time">
+            <svg><use href="#clock" /></svg><strong id="range">Расписание</strong>
+            <button id="prev" aria-label="Раньше">
+              <svg class="back"><use href="#next" /></svg>
+            </button>
+            <button id="nextTime" aria-label="Позже">
+              <svg><use href="#next" /></svg>
+            </button>
+          </div>
+          <div class="legend"><span>Свободно</span><span>Занято</span><span>Моя бронь</span></div>
+        </div>
+        <div id="grid">Загружаем расписание…</div>
+        <div class="summary">
+          <span class="symbol"
+            ><svg><use href="#calendar" /></svg
+          ></span>
+          <div><strong id="choice">Выберите кабинку и перемену</strong><small id="hint"></small></div>
+          <button id="book" disabled>Забронировать</button>
+        </div>
+      </section>
+      <section id="mine">
+        <h2>Мои брони <span id="count">0</span></h2>
+        <div id="list"></div>
+      </section>
+    </main>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

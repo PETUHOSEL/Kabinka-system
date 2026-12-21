@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.log
+data/*.tmp
+data/db.json
+README.local.md
+.env
+.pio/
+.vscode/
+*.pyc
