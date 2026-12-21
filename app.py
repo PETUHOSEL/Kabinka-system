@@ -13,6 +13,12 @@ DB = Path(__file__).parent / "data" / "db.json"
 
 
 def create_app(path=DB, clock=None):
+    # При первом старте копируем профили стенда, существующие брони не трогаем.
+    if path == DB and not DB.exists():
+        template = DB.parents[1] / "testingDatabase.json"
+        JsonStorage(template).read_db()
+        with DB.open("xb") as target:
+            target.write(template.read_bytes())
     app = Flask(__name__)
     # Случайная подпись действует до перезапуска. В сессии хранится только ID.
     app.config.update(SECRET_KEY=os.getenv("BOOKING_SECRET") or secrets.token_hex(32),
@@ -92,5 +98,12 @@ def create_app(path=DB, clock=None):
 
 
 if __name__ == "__main__":
+    import sys
+    import webbrowser
+    from threading import Timer
+
+    app = create_app()
+    if "--open" in sys.argv:
+        Timer(1, webbrowser.open, args=["http://127.0.0.1:5000/"]).start()
     # Один процесс владеет файлом, несколько потоков обслуживают браузеры.
-    create_app().run(host="127.0.0.1", port=5000, use_reloader=False)
+    app.run(host="127.0.0.1", port=5000, use_reloader=False)
