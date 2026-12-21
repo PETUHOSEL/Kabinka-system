@@ -155,6 +155,24 @@ function summary() {
   }
 }
 
+function createSlotButton(cabin, slot) {
+  const active = selected?.id === cabin.id && selected.start === slot.start;
+  const button = node("button", undefined, "slot " + slot.status);
+  button.disabled = slot.status !== "free";
+  button.setAttribute("aria-pressed", active);
+  button.setAttribute("aria-label", [cabin.name, describe(slot), labels[slot.status]].join(", "));
+  if (active || slot.status === "mine") button.append(icon("check"));
+  else if (!button.disabled) button.append(icon("plus"));
+  button.append(node("span", active ? "Выбрано" : labels[slot.status]));
+  button.onclick = () => {
+    if (pending) return;
+    selected = active ? null : { ...slot, id: cabin.id, name: cabin.name };
+    renderGrid();
+    $("grid").querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+  };
+  return button;
+}
+
 function renderGrid() {
   if (!schedule) return;
   const grid = $("grid");
@@ -188,22 +206,7 @@ function renderGrid() {
     grid.append(info);
 
     for (const slot of cabin.slots.slice(offset, offset + columns())) {
-      const active = selected?.id === cabin.id && selected.start === slot.start;
-      const button = node("button", undefined, "slot " + slot.status);
-      button.disabled = slot.status !== "free";
-      button.setAttribute("aria-pressed", active);
-      button.setAttribute("aria-label", [cabin.name, describe(slot), labels[slot.status]].join(", "));
-      if (active || slot.status === "mine") button.append(icon("check"));
-      else if (!button.disabled) button.append(icon("plus"));
-      button.append(node("span", active ? "Выбрано" : labels[slot.status]));
-      button.onclick = () => {
-        if (pending) return;
-        selected = active ? null : { ...slot, id: cabin.id, name: cabin.name };
-        renderGrid();
-        summary();
-        grid.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
-      };
-      grid.append(button);
+      grid.append(createSlotButton(cabin, slot));
     }
   });
   summary();
