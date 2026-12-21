@@ -9,7 +9,7 @@ set "PY=.venv\Scripts\python.exe"
 if errorlevel 1 (
     "%PY%" -m pip install -r requirements.txt || goto failed
 )
-"%PY%" app.py --open
+"%PY%" app.py --open --reader "%~1"
 if not errorlevel 1 exit /b 0
 :failed
 pause

@@ -49,7 +49,7 @@ def create_app(path=DB, clock=None):
 
     @app.get("/api/instance")
     def instance():
-        return INSTANCE
+        return INSTANCE, 200, {"X-Reader": "1" if app.config.get("READER") else "0"}
 
     @app.get("/")
     def index():
@@ -100,7 +100,14 @@ def create_app(path=DB, clock=None):
 if __name__ == "__main__":
     import sys
     import webbrowser
-    from threading import Timer
+    from threading import Thread
+    from werkzeug.serving import make_server
+
+    reader = "--reader" in sys.argv
+    if reader:
+        from Braitish.src.Soft import run_reader
+        args = sys.argv[sys.argv.index("--reader") + 1:]
+        port = args[0].strip().upper() if args else ""
 
     if "--open" in sys.argv:
         from urllib.request import urlopen
@@ -109,19 +116,28 @@ if __name__ == "__main__":
         try:
             with urlopen("http://127.0.0.1:5000/api/instance", timeout=2) as response:
                 same = response.read(128).decode() == INSTANCE
+                has_reader = response.headers.get("X-Reader") == "1"
         except HTTPError:
             same = False
         except URLError:
             same = None
         if same:
             webbrowser.open("http://127.0.0.1:5000/")
+            if reader and not has_reader:
+                # Сайт уже запущен отдельно. Обслуживаем только плату.
+                run_reader(port)
             sys.exit(0)
         if same is False:
             sys.exit("Порт 5000 занят другой копией. Закройте её и повторите запуск.")
 
     app = create_app()
+    app.config["READER"] = reader
     print("База бронирований:", DB)
+    # Сначала занимаем порт HTTP, затем открываем браузер и подключаем плату.
+    server = make_server("127.0.0.1", 5000, app, threaded=True)
+    print("Сайт: http://127.0.0.1:5000/  |  Для остановки нажмите Ctrl+C")
     if "--open" in sys.argv:
-        Timer(1, webbrowser.open, args=["http://127.0.0.1:5000/"]).start()
-    # Один процесс владеет файлом, несколько потоков обслуживают браузеры.
-    app.run(host="127.0.0.1", port=5000, use_reloader=False)
+        webbrowser.open("http://127.0.0.1:5000/")
+    if reader:
+        Thread(target=run_reader, args=(port,), daemon=True).start()
+    server.serve_forever()
