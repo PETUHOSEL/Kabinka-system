@@ -8,3 +8,5 @@ README.local.md
 .pio/
 .vscode/
 *.pyc
+testingDatabase.json
+/*.tmp

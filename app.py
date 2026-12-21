@@ -2,23 +2,19 @@
 import os
 import secrets
 from datetime import date
-from pathlib import Path
+from hashlib import sha256
 
 from flask import Flask, jsonify, render_template, request, session
 
 from booking_service import BookingError, BookingService, require_user
-from storage import JsonStorage, StorageError
+from storage import DB, JsonStorage, StorageError, init_db
 
-DB = Path(__file__).parent / "data" / "db.json"
+INSTANCE = sha256(str(DB).encode()).hexdigest()
 
 
 def create_app(path=DB, clock=None):
-    # При первом старте копируем профили стенда, существующие брони не трогаем.
-    if path == DB and not DB.exists():
-        template = DB.parents[1] / "testingDatabase.json"
-        JsonStorage(template).read_db()
-        with DB.open("xb") as target:
-            target.write(template.read_bytes())
+    if path == DB:
+        init_db()
     app = Flask(__name__)
     # Случайная подпись действует до перезапуска. В сессии хранится только ID.
     app.config.update(SECRET_KEY=os.getenv("BOOKING_SECRET") or secrets.token_hex(32),
@@ -50,6 +46,10 @@ def create_app(path=DB, clock=None):
         if request.headers.get("X-Profile", uid) != uid:
             raise BookingError("Профиль изменён в другой вкладке. Обновите страницу.", 401)
         return uid
+
+    @app.get("/api/instance")
+    def instance():
+        return INSTANCE
 
     @app.get("/")
     def index():
@@ -102,7 +102,25 @@ if __name__ == "__main__":
     import webbrowser
     from threading import Timer
 
+    if "--open" in sys.argv:
+        from urllib.request import urlopen
+        from urllib.error import HTTPError, URLError
+
+        try:
+            with urlopen("http://127.0.0.1:5000/api/instance", timeout=2) as response:
+                same = response.read(128).decode() == INSTANCE
+        except HTTPError:
+            same = False
+        except URLError:
+            same = None
+        if same:
+            webbrowser.open("http://127.0.0.1:5000/")
+            sys.exit(0)
+        if same is False:
+            sys.exit("Порт 5000 занят другой копией. Закройте её и повторите запуск.")
+
     app = create_app()
+    print("База бронирований:", DB)
     if "--open" in sys.argv:
         Timer(1, webbrowser.open, args=["http://127.0.0.1:5000/"]).start()
     # Один процесс владеет файлом, несколько потоков обслуживают браузеры.

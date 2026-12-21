@@ -97,3 +97,23 @@ class JsonStorage:
                     except OSError:
                         pass  # Не подменяем исходную ошибку ошибкой очистки.
                 raise StorageError from error
+
+
+# У сайта и считывателя один путь независимо от текущей папки запуска.
+ROOT = Path(__file__).resolve().parent
+DB = ROOT / "testingDatabase.json"
+
+
+def init_db():
+    if DB.exists():
+        return
+    # При обновлении берём прежнюю базу вместе с бронями.
+    old = ROOT / "data/db.json"
+    source = old if old.exists() else ROOT / "data/db.example.json"
+    JsonStorage(source).read_db()
+    content = source.read_bytes()
+    try:
+        with DB.open("xb") as target:
+            target.write(content)
+    except FileExistsError:
+        pass

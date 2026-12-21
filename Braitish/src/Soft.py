@@ -9,18 +9,13 @@ ROOT = Path(__file__).resolve().parents[2]
 if not __package__:
     sys.path.insert(0, str(ROOT))
 
-from storage import JsonStorage
+from storage import DB, JsonStorage, StorageError, init_db, parse_time
 
-DB_PATH = ROOT / "data" / "db.json"
-storage = JsonStorage(DB_PATH)
+storage = JsonStorage(DB)
 
 
 def load_database() -> dict:
     return storage.read_db()
-
-database = load_database()
-users = database["users"]
-bookings = database["bookings"]
 
 
 def listen(ser):
@@ -43,8 +38,15 @@ def listen(ser):
             
             if re.fullmatch(r"[0-9A-F]{2}(?: [0-9A-F]{2}){3}", key):
                 print(" Валидный ключ")
+                # Результат каждого сканирования учитывает новые брони и отмены.
+                try:
+                    bookings = load_database()["bookings"]
+                except StorageError:
+                    print("Не удалось прочитать базу бронирований")
+                    continue
+                now = datetime.now()
                 for booking in bookings:
-                    if (booking["card_hex"] == key) and (datetime.fromisoformat(booking["start"]) <= datetime.now() and datetime.fromisoformat(booking["end"]) >= datetime.now()):
+                    if (booking["card_hex"] == key) and (parse_time(booking["start"]) <= now < parse_time(booking["end"])):
                         print("  ПРОПУСКАЕМ")
                         ser.write(b"OPEN\n")
                         break
@@ -53,6 +55,6 @@ def listen(ser):
                 
 if __name__ == "__main__":
     # Импорт модуля для тестов не должен занимать COM3.
-    database = load_database()
+    init_db()
     with serial.Serial("COM3", 9600, timeout=1) as ser:
         listen(ser)
